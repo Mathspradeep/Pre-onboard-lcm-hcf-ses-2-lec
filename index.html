@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LCM & HCF — A Love Story</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1c1128;
+    --ink-2:#271a38;
+    --ink-3:#32204a;
+    --rose:#ff5d8f;
+    --rose-dim:#ff5d8f33;
+    --gold:#ffc857;
+    --gold-dim:#ffc85733;
+    --teal:#16c0b0;
+    --teal-dim:#16c0b033;
+    --violet:#8c6fe0;
+    --cream:#fff6f0;
+    --muted:#b9a9d6;
+    --line:#4a3868;
+    --display:'Fraunces', serif;
+    --body:'Inter', sans-serif;
+    --mono:'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:var(--body);
+    background:
+      radial-gradient(ellipse at 15% 10%, #3a2555 0%, transparent 55%),
+      radial-gradient(ellipse at 85% 90%, #1f3d3a 0%, transparent 50%),
+      var(--ink);
+    color:var(--cream);
+    overflow:hidden;
+    height:100vh;
+    width:100vw;
+  }
+  ::selection{background:var(--rose); color:var(--ink);}
+
+  /* ---------- Progress + Nav ---------- */
+  #progress-track{
+    position:fixed; top:0; left:0; right:0; height:4px; z-index:50;
+    background:#00000030;
+  }
+  #progress-bar{
+    height:100%; width:0%;
+    background:linear-gradient(90deg,var(--rose),var(--gold),var(--teal));
+    transition:width .5s cubic-bezier(.65,0,.35,1);
+  }
+  #dots{
+    position:fixed; bottom:22px; left:50%; transform:translateX(-50%);
+    display:flex; gap:10px; z-index:50; background:#1c1128aa;
+    padding:9px 14px; border-radius:99px; backdrop-filter:blur(6px);
+    border:1px solid var(--line);
+  }
+  .dot{
+    width:8px; height:8px; border-radius:50%; background:var(--line);
+    cursor:pointer; transition:all .3s ease; border:none;
+  }
+  .dot.active{ width:24px; border-radius:5px; background:linear-gradient(90deg,var(--rose),var(--gold));}
+  .navbtn{
+    position:fixed; top:50%; transform:translateY(-50%); z-index:50;
+    width:46px; height:46px; border-radius:50%; border:1px solid var(--line);
+    background:#1c1128aa; color:var(--cream); font-size:20px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    backdrop-filter:blur(6px); transition:all .2s ease;
+  }
+  .navbtn:hover{background:var(--rose); border-color:var(--rose); color:var(--ink);}
+  #prev{left:18px;} #next{right:18px;}
+  .eyebrow{
+    font-family:var(--mono); font-size:12px; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--muted); margin-bottom:14px; display:flex; align-items:center; gap:10px;
+  }
+  .eyebrow::before{content:''; width:22px; height:1px; background:var(--muted);}
+
+  /* ---------- Slides ---------- */
+  #deck{ height:100%; width:100%; position:relative; }
+  .slide{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:60px 8vw 90px;
+    opacity:0; visibility:hidden; pointer-events:none;
+    transform:translateX(40px) scale(.98);
+    transition:opacity .55s ease, transform .55s cubic-bezier(.65,0,.35,1), visibility .55s;
+  }
+  .slide.active{
+    opacity:1; visibility:visible; pointer-events:auto; transform:translateX(0) scale(1);
+  }
+  .slide.leaving{ transform:translateX(-40px) scale(.98); }
+  .slide-inner{ max-width:1100px; width:100%; }
+
+  h1{ font-family:var(--display); font-weight:600; line-height:1.05; }
+  h2{ font-family:var(--display); font-weight:600; line-height:1.1; }
+  p{ line-height:1.6; }
+
+  /* ---------- Slide 0: Title ---------- */
+  #s0 .slide-inner{ text-align:center; }
+  #s0 h1{
+    font-size:clamp(42px,7vw,92px);
+    background:linear-gradient(100deg,var(--rose) 10%, var(--gold) 50%, var(--teal) 90%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    margin-bottom:20px;
+  }
+  #s0 .sub{ font-size:clamp(16px,2vw,20px); color:var(--muted); max-width:640px; margin:0 auto 40px; }
+  .heart-track{ position:relative; width:min(560px,80vw); height:70px; margin:0 auto; }
+  .path-line{ position:absolute; top:50%; left:0; right:0; height:2px; background:var(--line); }
+  .mover{ position:absolute; top:50%; width:34px; height:34px; margin-top:-17px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; font-size:16px;
+    box-shadow:0 0 20px currentColor;}
+  #boyDot{ background:var(--rose); color:var(--rose); left:0; animation:moveB 3s linear infinite; }
+  #girlDot{ background:var(--gold); color:var(--gold); left:0; animation:moveG 3s linear infinite; }
+  #boyDot span, #girlDot span{ color:var(--ink); font-family:var(--mono); font-weight:700; font-size:13px;}
+  @keyframes moveB{ 0%{left:0%;} 50%{left:100%;} 100%{left:0%;} }
+  @keyframes moveG{ 0%{left:0%;} 33%{left:100%;} 66%{left:0%;} 100%{left:0%;} }
+  .meet-badge{ font-family:var(--mono); font-size:12px; color:var(--teal); margin-top:16px; letter-spacing:.05em;}
+
+  /* ---------- Slide 1: Concept ---------- */
+  .concept-grid{ display:grid; grid-template-columns:1fr 1fr; gap:28px; }
+  @media(max-width:760px){ .concept-grid{ grid-template-columns:1fr; } }
+  .concept-card{
+    background:var(--ink-2); border:1px solid var(--line); border-radius:18px; padding:32px;
+    position:relative; overflow:hidden;
+  }
+  .concept-card::before{
+    content:''; position:absolute; top:-40%; right:-30%; width:220px; height:220px; border-radius:50%;
+    filter:blur(50px); opacity:.35; z-index:0;
+  }
+  #lcmCard::before{ background:var(--rose); }
+  #hcfCard::before{ background:var(--gold); }
+  .concept-card *{ position:relative; z-index:1; }
+  .concept-tag{
+    font-family:var(--mono); font-size:11px; letter-spacing:.1em; padding:4px 10px; border-radius:99px;
+    display:inline-block; margin-bottom:14px; font-weight:700;
+  }
+  #lcmCard .concept-tag{ background:var(--rose-dim); color:var(--rose); }
+  #hcfCard .concept-tag{ background:var(--gold-dim); color:var(--gold); }
+  .concept-card h2{ font-size:28px; margin-bottom:12px; }
+  .concept-card p{ color:var(--muted); font-size:15px; }
+  .concept-card .kicker{ font-family:var(--display); font-style:italic; font-size:17px; color:var(--cream); margin-top:14px; }
+
+  /* ---------- Scenario layout ---------- */
+  .scenario-head{ text-align:center; margin-bottom:34px; }
+  .scenario-head h2{ font-size:clamp(28px,4vw,44px); margin-bottom:10px; }
+  .scenario-head .icon-row{ font-size:34px; margin-bottom:6px; }
+  .scenario-head p.desc{ color:var(--muted); max-width:600px; margin:0 auto; font-size:15px;}
+
+  .split{ display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+  @media(max-width:760px){ .split{ grid-template-columns:1fr; } }
+  .panel{
+    background:var(--ink-2); border:1px solid var(--line); border-radius:16px; padding:24px;
+  }
+  .panel h3{ font-family:var(--display); font-size:19px; margin-bottom:10px; display:flex; align-items:center; gap:8px;}
+  .panel p{ font-size:14.5px; color:var(--muted); margin-bottom:14px; }
+  .badge-num{ font-family:var(--mono); font-weight:700; }
+  .result-chip{
+    display:inline-flex; align-items:center; gap:8px; font-family:var(--mono); font-weight:700;
+    padding:8px 14px; border-radius:10px; font-size:15px; margin-top:6px;
+  }
+  .chip-rose{ background:var(--rose-dim); color:var(--rose); border:1px solid var(--rose); }
+  .chip-gold{ background:var(--gold-dim); color:var(--gold); border:1px solid var(--gold); }
+
+  /* number line viz for LCM */
+  .numline-wrap{ margin-top:14px; overflow-x:auto; padding-bottom:6px; }
+  .numline{ position:relative; height:70px; min-width:100%; }
+  .numline .base{ position:absolute; top:35px; left:0; right:0; height:2px; background:var(--line); }
+  .tick{
+    position:absolute; top:24px; width:22px; height:22px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:10px;
+    font-weight:700; color:var(--ink); transform:translateX(-50%);
+  }
+  .tick.a{ background:var(--rose); top:12px; box-shadow:0 3px 10px #ff5d8f55;}
+  .tick.b{ background:var(--gold); top:36px; box-shadow:0 3px 10px #ffc85755;}
+  .tick.both{ background:var(--teal); top:24px; width:28px; height:28px; box-shadow:0 0 0 4px #16c0b033; animation:pulse 1.4s ease infinite; }
+  @keyframes pulse{ 0%,100%{ box-shadow:0 0 0 4px #16c0b033;} 50%{ box-shadow:0 0 0 9px #16c0b011;} }
+
+  /* block grid for HCF */
+  .blockgrid-wrap{ margin-top:14px; }
+  .blockrow{ display:flex; gap:4px; flex-wrap:wrap; margin-bottom:8px; }
+  .block{ height:22px; flex:1 0 auto; min-width:20px; border-radius:4px; }
+
+  /* Calculator */
+  .calc-box{
+    background:linear-gradient(160deg,var(--ink-3),var(--ink-2));
+    border:1px solid var(--line); border-radius:20px; padding:30px; margin-top:10px;
+  }
+  .calc-inputs{ display:flex; gap:16px; align-items:flex-end; flex-wrap:wrap; margin-bottom:22px;}
+  .field label{ display:block; font-family:var(--mono); font-size:11px; color:var(--muted); margin-bottom:6px; letter-spacing:.05em;}
+  .field input{
+    width:110px; background:var(--ink); border:1px solid var(--line); color:var(--cream);
+    font-family:var(--mono); font-size:18px; padding:10px 12px; border-radius:10px; outline:none;
+  }
+  .field input:focus{ border-color:var(--rose); }
+  .calc-results{ display:flex; gap:16px; flex-wrap:wrap; }
+  .result-card{ flex:1; min-width:220px; border-radius:14px; padding:18px 20px; border:1px solid var(--line); }
+  .result-card.lcm{ background:var(--rose-dim); border-color:var(--rose); }
+  .result-card.hcf{ background:var(--gold-dim); border-color:var(--gold); }
+  .result-card .label{ font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+  .result-card.lcm .label{ color:var(--rose); }
+  .result-card.hcf .label{ color:var(--gold); }
+  .result-card .value{ font-family:var(--mono); font-size:38px; font-weight:700; margin-top:4px; }
+
+  /* Summary slide */
+  .summary-grid{ display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-top:26px;}
+  @media(max-width:760px){ .summary-grid{ grid-template-columns:1fr; } }
+  .sum-card{ border-radius:16px; padding:20px; border:1px solid var(--line); background:var(--ink-2); font-size:14px; color:var(--muted);}
+  .sum-card b{ color:var(--cream); font-family:var(--display); font-size:16px; display:block; margin-bottom:6px; }
+
+  .footer-tag{ position:fixed; bottom:24px; left:24px; font-family:var(--mono); font-size:11px; color:var(--line); z-index:5;}
+</style>
+</head>
+<body>
+
+<div id="progress-track"><div id="progress-bar"></div></div>
+<button class="navbtn" id="prev">&#8592;</button>
+<button class="navbtn" id="next">&#8594;</button>
+<div id="dots"></div>
+<div class="footer-tag">LCM &amp; HCF · use ← → or click dots</div>
+
+<div id="deck">
+
+  <!-- SLIDE 0 : TITLE -->
+  <section class="slide active" id="s0">
+    <div class="slide-inner">
+      <div class="eyebrow" style="justify-content:center;">A Maths Story</div>
+      <h1>LCM &amp; HCF,<br>Explained Like a Proposal</h1>
+      <p class="sub">Two numbers, two rhythms — one moment they finally meet, and one thing they can always share. Three real-life scenes to make it click.</p>
+      <div class="heart-track">
+        <div class="path-line"></div>
+        <div class="mover" id="boyDot"><span>B</span></div>
+        <div class="mover" id="girlDot"><span>G</span></div>
+      </div>
+      <div class="meet-badge">watch them meet — that's the whole idea of LCM</div>
+    </div>
+  </section>
+
+  <!-- SLIDE 1 : CONCEPT -->
+  <section class="slide" id="s1">
+    <div class="slide-inner">
+      <div class="scenario-head">
+        <div class="eyebrow" style="justify-content:center;">First, the basics</div>
+        <h2>Two Ideas, One Habit of Numbers</h2>
+      </div>
+      <div class="concept-grid">
+        <div class="concept-card" id="lcmCard">
+          <span class="concept-tag">LCM — Lowest Common Multiple</span>
+          <h2>The Meeting Point</h2>
+          <p>The smallest number that both of your numbers can divide into evenly. It answers: <b>"when do our two separate cycles finally line up again?"</b></p>
+          <div class="kicker">"When will I bump into you next?"</div>
+        </div>
+        <div class="concept-card" id="hcfCard">
+          <span class="concept-tag">HCF — Highest Common Factor</span>
+          <h2>The Sharing Point</h2>
+          <p>The largest number that divides both your numbers exactly, with nothing left over. It answers: <b>"what's the biggest equal share we can split this into?"</b></p>
+          <div class="kicker">"How do we divide this fairly, evenly?"</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2 : SCENARIO 1 - THE PROPOSAL -->
+  <section class="slide" id="s2">
+    <div class="slide-inner">
+      <div class="scenario-head">
+        <div class="icon-row">💐</div>
+        <h2>Scenario 1 — The Proposal</h2>
+        <p class="desc">Raj visits the campus café every <b>4</b> days. Meera visits the same café every <b>6</b> days. Raj also wants to gift identical rose bouquets from 24 red and 36 white roses, with none left over.</p>
+      </div>
+      <div class="split">
+        <div class="panel">
+          <h3 style="color:var(--rose)">🕐 When do they meet? (LCM)</h3>
+          <p>Raj's visits: day <span class="badge-num">4, 8, 12, 16, 20, 24...</span><br>Meera's visits: day <span class="badge-num">6, 12, 18, 24...</span></p>
+          <div class="numline-wrap">
+            <div class="numline" id="proposalLine"></div>
+          </div>
+          <div class="result-chip chip-rose">LCM(4, 6) = 12 → Day 12 is proposal day 💍</div>
+        </div>
+        <div class="panel">
+          <h3 style="color:var(--gold)">🌹 How many bouquets? (HCF)</h3>
+          <p>24 red roses and 36 white roses, split into identical bouquets with nothing wasted.</p>
+          <div class="blockgrid-wrap" id="proposalBlocks"></div>
+          <div class="result-chip chip-gold">HCF(24, 36) = 12 bouquets, each with 2 red + 3 white</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3 : SCENARIO 2 - JOGGING TRACK -->
+  <section class="slide" id="s3">
+    <div class="slide-inner">
+      <div class="scenario-head">
+        <div class="icon-row">🏃‍♂️🏃‍♀️</div>
+        <h2>Scenario 2 — The Morning Joggers</h2>
+        <p class="desc">Two friends start together at the flagpole of a circular track. One completes a lap every <b>8</b> minutes, the other every <b>12</b> minutes. When are they both back at the flagpole at the same time?</p>
+      </div>
+      <div class="split">
+        <div class="panel" style="grid-column:1/-1;">
+          <h3 style="color:var(--rose)">🕐 Next time at the flagpole (LCM)</h3>
+          <p>Runner A laps: <span class="badge-num">8, 16, 24, 32...</span> &nbsp;·&nbsp; Runner B laps: <span class="badge-num">12, 24, 36...</span></p>
+          <div class="numline-wrap"><div class="numline" id="jogLine"></div></div>
+          <div class="result-chip chip-rose">LCM(8, 12) = 24 → they meet again after 24 minutes</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4 : SCENARIO 3 - BAKER'S RIBBON -->
+  <section class="slide" id="s4">
+    <div class="slide-inner">
+      <div class="scenario-head">
+        <div class="icon-row">🎀🍰</div>
+        <h2>Scenario 3 — The Baker's Ribbon</h2>
+        <p class="desc">A baker has two ribbons — one <b>18 m</b> long, one <b>24 m</b> long. She wants to cut both into equal pieces, as long as possible, with zero ribbon wasted.</p>
+      </div>
+      <div class="split">
+        <div class="panel" style="grid-column:1/-1;">
+          <h3 style="color:var(--gold)">✂️ Longest equal piece (HCF)</h3>
+          <p>Factors of 18: 1,2,3,6,9,18 &nbsp;·&nbsp; Factors of 24: 1,2,3,4,6,8,12,24 &nbsp;·&nbsp; common factors: 1,2,3,6</p>
+          <div class="blockgrid-wrap" id="ribbonBlocks"></div>
+          <div class="result-chip chip-gold">HCF(18, 24) = 6 m pieces → 3 + 4 = 7 pieces total, nothing wasted</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5 : TRY IT YOURSELF -->
+  <section class="slide" id="s5">
+    <div class="slide-inner">
+      <div class="scenario-head">
+        <div class="eyebrow" style="justify-content:center;">Your Turn</div>
+        <h2>Try Any Two Numbers</h2>
+        <p class="desc">Type in two numbers of your own — maybe your birthdays, or your favourite jersey numbers — and watch the meeting point and the sharing point appear live.</p>
+      </div>
+      <div class="calc-box">
+        <div class="calc-inputs">
+          <div class="field"><label>Number A</label><input type="number" id="inA" value="4" min="1" max="60"></div>
+          <div class="field"><label>Number B</label><input type="number" id="inB" value="6" min="1" max="60"></div>
+        </div>
+        <div class="calc-results">
+          <div class="result-card lcm"><div class="label">LCM · meeting point</div><div class="value" id="outLCM">12</div></div>
+          <div class="result-card hcf"><div class="label">HCF · sharing point</div><div class="value" id="outHCF">2</div></div>
+        </div>
+        <div class="numline-wrap" style="margin-top:22px;"><div class="numline" id="liveLine"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6 : SUMMARY -->
+  <section class="slide" id="s6">
+    <div class="slide-inner">
+      <div class="scenario-head">
+        <div class="eyebrow" style="justify-content:center;">Recap</div>
+        <h2>One Story, Two Lessons</h2>
+      </div>
+      <div class="summary-grid">
+        <div class="sum-card"><b style="color:var(--rose)">LCM finds when paths align.</b>Café visits, jogging laps, bus schedules, festival dates — any time two repeating cycles need a shared future moment, you're looking for the lowest common multiple.</div>
+        <div class="sum-card"><b style="color:var(--gold)">HCF finds the biggest fair split.</b>Bouquets, ribbon lengths, tiling a floor, dividing sweets equally — any time you're splitting things into the largest possible equal, waste-free groups, you're looking for the highest common factor.</div>
+      </div>
+      <p style="text-align:center; margin-top:30px; color:var(--muted); font-family:var(--display); font-style:italic; font-size:18px;">And on day 12... Raj finally asked. She said yes. 💍</p>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  // ---------- Math helpers ----------
+  function gcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b){ [a,b]=[b, a%b]; } return a || 1; }
+  function lcm(a,b){ return Math.abs(a*b)/gcd(a,b); }
+
+  const COLORS_CYCLE = ['#ff5d8f','#ffc857','#16c0b0','#8c6fe0'];
+
+  function buildNumline(el, a, b, maxOverride){
+    el.innerHTML = '';
+    const L = lcm(a,b);
+    const max = maxOverride || L;
+    const width = el.parentElement.clientWidth || 600;
+    const usableWidth = Math.max(width - 40, 300);
+    el.querySelector && null;
+    const base = document.createElement('div'); base.className='base'; el.appendChild(base);
+    for(let i=a; i<=max; i+=a){
+      const t = document.createElement('div');
+      t.className = 'tick a' + (i%b===0 ? ' both':'');
+      t.style.left = (20 + (i/max)*usableWidth) + 'px';
+      t.textContent = i;
+      el.appendChild(t);
+    }
+    for(let i=b; i<=max; i+=b){
+      if(i % a === 0) continue; // already drawn as 'both'
+      const t = document.createElement('div');
+      t.className = 'tick b';
+      t.style.left = (20 + (i/max)*usableWidth) + 'px';
+      t.textContent = i;
+      el.appendChild(t);
+    }
+    el.style.minWidth = (usableWidth + 60) + 'px';
+  }
+
+  function buildBlocks(el, total, groupSize, colorA, colorB, labelA, labelB){
+    el.innerHTML = '';
+    const groups = total / groupSize;
+    const row = document.createElement('div');
+    row.className = 'blockrow';
+    for(let g=0; g<groups; g++){
+      const block = document.createElement('div');
+      block.className = 'block';
+      block.style.background = g % 2 === 0 ? colorA : colorB;
+      block.style.opacity = 0.85;
+      block.title = (g+1) + ' of ' + groups;
+      row.appendChild(block);
+    }
+    el.appendChild(row);
+    const caption = document.createElement('div');
+    caption.style.fontFamily = 'var(--mono)';
+    caption.style.fontSize = '11px';
+    caption.style.color = 'var(--muted)';
+    caption.textContent = groups + ' equal groups of ' + groupSize;
+    el.appendChild(caption);
+  }
+
+  function renderStaticVisuals(){
+    buildNumline(document.getElementById('proposalLine'), 4, 6);
+    buildNumline(document.getElementById('jogLine'), 8, 12);
+    buildBlocks(document.getElementById('proposalBlocks'), 12, 1, '#ff5d8f', '#ffc857', 'red', 'white');
+    buildBlocks(document.getElementById('ribbonBlocks'), 7, 1, '#ffc857', '#16c0b0', '18m ribbon', '24m ribbon');
+  }
+
+  function updateCalc(){
+    const a = Math.max(1, parseInt(document.getElementById('inA').value) || 1);
+    const b = Math.max(1, parseInt(document.getElementById('inB').value) || 1);
+    document.getElementById('outLCM').textContent = lcm(a,b);
+    document.getElementById('outHCF').textContent = gcd(a,b);
+    buildNumline(document.getElementById('liveLine'), a, b);
+  }
+  document.getElementById('inA').addEventListener('input', updateCalc);
+  document.getElementById('inB').addEventListener('input', updateCalc);
+
+  // ---------- Slide deck navigation ----------
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const dotsWrap = document.getElementById('dots');
+  let current = 0;
+
+  slides.forEach((s,i)=>{
+    const d = document.createElement('button');
+    d.className = 'dot' + (i===0 ? ' active':'');
+    d.addEventListener('click', ()=>goTo(i));
+    dotsWrap.appendChild(d);
+  });
+
+  function goTo(i){
+    if(i<0 || i>=slides.length || i===current) return;
+    slides[current].classList.add('leaving');
+    slides[current].classList.remove('active');
+    setTimeout(()=> slides[current].classList.remove('leaving'), 560);
+    current = i;
+    slides[current].classList.add('active');
+    document.querySelectorAll('.dot').forEach((d,idx)=> d.classList.toggle('active', idx===current));
+    document.getElementById('progress-bar').style.width = ((current+1)/slides.length*100) + '%';
+    if(slides[current].id === 's5'){ updateCalc(); }
+    if(slides[current].id === 's2' || slides[current].id === 's3' || slides[current].id === 's4'){ renderStaticVisuals(); }
+  }
+
+  document.getElementById('next').addEventListener('click', ()=> goTo(current+1));
+  document.getElementById('prev').addEventListener('click', ()=> goTo(current-1));
+  document.addEventListener('keydown', (e)=>{
+    if(e.key === 'ArrowRight') goTo(current+1);
+    if(e.key === 'ArrowLeft') goTo(current-1);
+  });
+
+  window.addEventListener('load', ()=>{
+    document.getElementById('progress-bar').style.width = (100/slides.length) + '%';
+    renderStaticVisuals();
+    updateCalc();
+  });
+  window.addEventListener('resize', renderStaticVisuals);
+</script>
+
+</body>
+</html>
